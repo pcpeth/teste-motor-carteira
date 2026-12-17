@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Teste do motor de carteira</title>
+<meta name="claude:search" content="Bancada de testes com dados fictícios para um motor de atendimento de carteira (MRP). Compara, pedido a pedido, o cálculo com estrutura achatada e o cálculo nível por nível, que usa primeiro o subconjunto pronto. A pessoa edita estoque, pedidos e compras, abre um pedido para ver a explosão e confere testes automáticos. Fundo azul-escuro com destaque rosa.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0a2540;--deep:#071b30;--up:#123656;--line:#2b5073;--ink:#fff;--soft:#b9d3e8;--sky:#8fd3ff;--pink:#ff7aa2}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+section,header{padding:clamp(24px,4vw,48px) max(5vw,16px)}section>*,header>*{max-width:1240px;margin-inline:auto}
+h1{font-weight:300;font-size:clamp(32px,6vw,52px);line-height:1.05;margin-block:0 10px}h2{font-weight:300;font-size:clamp(26px,4vw,34px);line-height:1.1;margin-block:0 8px}h3{font-size:17px;margin:0 0 8px}
+p{margin-block:0 14px;color:var(--soft)}p.lead,section>p{max-width:1240px}p>span{display:block;max-width:68ch}
+button,select,input{font:inherit;color:var(--ink);background:var(--up);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:6px 12px}
+button{cursor:pointer}:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+table{width:100%;border-collapse:collapse}th{text-align:left;font-weight:400;color:var(--soft);font-size:14px}td,th{padding:7px 8px 7px 0;border-bottom:1px solid var(--line);vertical-align:middle}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+.duel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(16px,4vw,56px);margin-top:26px}
+.duel b{display:block;font-weight:300;font-size:clamp(30px,7.4vw,76px);line-height:1;letter-spacing:-.02em;white-space:nowrap}
+.duel .bar{height:14px;background:var(--up);margin:14px 0 8px}.duel .bar i{display:block;height:100%;background:var(--soft)}.duel .new i{background:var(--sky)}.duel .new b{color:var(--sky)}
+.ctl{display:flex;flex-wrap:wrap;gap:12px 20px;margin-top:26px;align-items:end}.ctl label{display:grid;gap:4px;font-size:14px;color:var(--soft)}.ctl .chk{display:flex;align-items:center;gap:10px;min-height:44px;font-size:16px;color:var(--ink)}.chk input{width:22px;min-height:22px;height:22px;accent-color:var(--sky)}
+</style>
+<header>
+<h1>Teste do motor de carteira</h1>
+<p><span>Mesma base, dois cálculos. Quanto da carteira cada um diz que dá para entregar? Todos os dados são fictícios.</span></p>
+<div class="duel"><div><span>Estrutura achatada</span><b id="v0"></b><div class="bar"><i id="b0"></i></div><span id="n0"></span></div>
+<div class="new"><span>Nível por nível</span><b id="v1"></b><div class="bar"><i id="b1"></i></div><span id="n1"></span></div></div>
+<div class="ctl"><label for="base">Material considerado<select id="base"><option value="0">Só estoque</option><option value="1">Estoque + compras liberadas</option><option value="2">Estoque + liberadas + planejadas</option></select></label>
+<label for="tie">Mesma data de entrega<select id="tie"><option value="entrada">Quem entrou primeiro</option><option value="valor">Maior valor</option></select></label>
+<label class="chk" for="hold"><input type="checkbox" id="hold">Pedido travado segura o material</label></div>
+</header>
+<style>
+#fila{background:var(--deep)}.cols{display:grid;gap:28px}@media(min-width:960px){.cols{grid-template-columns:1.05fr 1fr}}
+.ped{display:grid;grid-template-columns:minmax(0,1fr) 84px 84px;gap:2px 10px;width:100%;text-align:left;border-radius:0;border:0;border-bottom:1px solid var(--line);background:none;padding:12px 10px;align-items:center}
+.ped[aria-pressed=true]{background:var(--up)}.ped small{color:var(--soft);font-size:14px;display:block}.ped .s{text-align:center;border-radius:6px;padding:5px 2px;font-size:15px;border:1px solid var(--line);color:var(--soft)}.ped .ok{background:var(--sky);color:#06203a;border-color:var(--sky);font-weight:600}.ped .dif{border-color:var(--pink);color:var(--pink)}.ped .ok.dif{background:var(--pink);color:#2b0613}
+.head{display:grid;grid-template-columns:minmax(0,1fr) 84px 84px;gap:10px;padding:0 10px 6px;font-size:14px;color:var(--soft);align-items:end}.head span+span{text-align:center;line-height:1.15}
+#tree ul{list-style:none;margin:0;padding:0 0 0 14px;border-left:1px solid var(--line)}#tree>ul{padding:0;border:0}#tree li{padding:7px 0}#tree li>div{line-height:1.35}#tree small{display:block;font-size:14px;color:var(--soft)}#tree .f{color:var(--pink);font-weight:600}#tree .u{color:var(--sky)}
+</style>
+<section id="fila"><h2>Pedidos na ordem em que pegam material</h2>
+<p><span>Toque em um pedido para ver a explosão. Em rosa, pedidos em que os dois cálculos discordam.</span></p>
+<div class="cols"><div><div class="head"><span>Pedido</span><span>Achatada</span><span>Nível por nível</span></div><div id="list"></div></div>
+<div><h3 id="th"></h3><p id="tp"></p><div id="tree"></div></div></div></section>
+<style>
+.grid{display:grid;gap:32px;margin-top:20px}@media(min-width:960px){.grid{grid-template-columns:1fr 1fr}}td input{width:100%;max-width:150px;padding:6px 8px}td.q{width:104px}td.d{width:150px}td small{display:block;color:var(--soft);font-size:14px}.acts{display:flex;flex-wrap:wrap;gap:10px}
+@media(max-width:600px){td input[type=date]{padding:6px 4px;font-size:16px}td.d{width:138px}td.q{width:78px}}
+</style>
+<section><h2>Mexa na base e veja o que muda</h2>
+<div class="acts"><button id="zero">Zerar subconjuntos</button><button id="reset">Voltar à base original</button></div>
+<div class="grid"><div><h3>Estoque</h3><table><thead><tr><th>Item</th><th>Tipo</th><th>Saldo</th></tr></thead><tbody id="est"></tbody></table></div>
+<div><h3>Carteira</h3><table><thead><tr><th>Pedido</th><th>Qtd</th><th>Entrega</th></tr></thead><tbody id="cart"></tbody></table>
+<h3 style="margin-top:28px">Ordens de compra</h3><table><thead><tr><th>Ordem</th><th>Qtd</th><th>Chegada</th></tr></thead><tbody id="oc"></tbody></table></div>
+<div><h3>Estrutura, por unidade do pai</h3><table><thead><tr><th>Pai</th><th>Componente</th><th class="n">Qtd</th></tr></thead><tbody id="bom"></tbody></table></div>
+<div><h3>Matéria-prima que faltaria para a carteira toda</h3><table><thead><tr><th>Item</th><th class="n">Achatada</th><th class="n">Nível por nível</th></tr></thead><tbody id="falta"></tbody></table></div></div></section>
+<style>
+#prova{background:var(--deep)}#tests{display:grid;gap:0 40px;margin-top:8px}@media(min-width:960px){#tests{grid-template-columns:1fr 1fr}}#tests div{padding:14px 0;border-bottom:1px solid var(--line)}#tests b{color:var(--sky)}#tests .bad b{color:var(--pink)}#tests small{display:block;font-size:15px;color:var(--soft)}li{margin-bottom:6px}#prova ul.k{color:var(--soft);padding-left:20px;max-width:76ch;margin-inline:0}
+</style>
+<section id="prova"><h2>Testes com resposta conferida à mão</h2><p id="sum"></p><div id="tests"></div>
+<h3 style="margin-top:32px">O que este teste ainda não faz</h3>
+<div><ul class="k"><li>A coluna “Achatada” reproduz a lógica descrita para o app original. Não é o código dele.</li><li>Na achatada, a compra soma no estoque sem olhar a data, como descrito para o app original. No nível por nível, ela só conta se chegar até a entrega do pedido.</li><li>Não desconta o tempo de produção de cada nível: material que chega no dia da entrega é aceito.</li><li>Subconjunto que falta é tratado como “a produzir”. Só item comprado em falta trava o pedido.</li></ul></div></section>
+<script>
+/*ENGINE*/
+const EPS=1e-6, r3=x=>Math.round(x*1000)/1000;
+// Fila: data de entrega; no empate, entrada na carteira ou maior valor.
+const ordenar=(ps,tie)=>[...ps].sort((a,b)=>a.prazo.localeCompare(b.prazo)||(tie==='valor'?b.qtd*b.preco-a.qtd*a.preco:0)||a.entrada.localeCompare(b.entrada)||a.id.localeCompare(b.id));
+// Lotes por item: o estoque vale desde já; a compra vale a partir da chegada.
+function lotes(db,base){const L={};for(const i in db.itens)L[i]=[{q:+db.estoque[i]||0,d:''}];
+  for(const o of db.ocs)if(o.tipo<=base)L[o.item].push({q:+o.qtd||0,d:o.chega});
+  for(const i in L)L[i].sort((a,b)=>a.d.localeCompare(b.d));return L}
+function tirar(L,item,q,prazo){let est=0,oc=0;for(const l of L[item]){if(l.d>prazo)break;const t=Math.min(l.q,q-est-oc);if(t>0){l.q-=t;l.d?oc+=t:est+=t}}return{est,oc}}
+const filhos=(db,i)=>db.estrutura.filter(e=>e.pai===i);
+// Nível por nível: usa o pronto deste nível; só o que falta desce.
+function explodir(db,L,item,q,prazo,faltas){const t=tirar(L,item,q,prazo);let f=q-t.est-t.oc;if(f<EPS)f=0;
+  const fs=filhos(db,item),no={item,q,...t,falta:f,fim:!fs.length,filhos:[]};
+  if(f&&!fs.length)faltas[item]=(faltas[item]||0)+f;
+  if(f)no.filhos=fs.map(e=>explodir(db,L,e.comp,f*e.qtd,prazo,faltas));return no}
+// Achatada: a compra soma no estoque sem olhar a data. Quantidade acumulada de cada comprado por unidade do item final.
+function achatar(db,item,q=1,out={}){const fs=filhos(db,item);if(!fs.length)out[item]=(out[item]||0)+q;else fs.forEach(e=>achatar(db,e.comp,q*e.qtd,out));return out}
+function rodar(db,{metodo,base=0,tie='entrada',segura=true}){const L=lotes(db,base);
+  return{L,pedidos:ordenar(db.carteira,tie).map(p=>{const antes=JSON.stringify(L),faltas={};let no;
+    if(metodo==='nivel')no=explodir(db,L,p.item,p.qtd,p.prazo,faltas);
+    else{const sem='9999-12-31',t=tirar(L,p.item,p.qtd,sem),f=Math.max(0,p.qtd-t.est-t.oc),a=f>EPS?achatar(db,p.item,f):{};
+      for(const i in a){const u=tirar(L,i,a[i],sem),x=a[i]-u.est-u.oc;if(x>EPS)faltas[i]=x}}
+    const livre=!Object.keys(faltas).length;
+    if(!livre&&!segura){const b=JSON.parse(antes);for(const i in L)L[i]=b[i]}
+    return{p,livre,faltas,no}})}}
+const ORIG={
+ itens:{'CJ-100':['Suporte do motor','P','un'],'CJ-200':['Chassi compacto','P','un'],'CJ-300':['Proteção lateral','P','un'],'SB-10':['Base soldada','P','un'],'SB-11':['Chapa cortada','P','un'],'SB-20':['Braço soldado','P','un'],'SB-30':['Travessa','P','un'],'PN-40B':['Painel zincado','B','un'],'PN-40':['Painel cortado','P','un'],'CH-06':['Chapa 6 mm','C','kg'],'CH-03':['Chapa 3 mm','C','kg'],'TB-40':['Tubo 40 mm','C','m'],'PF-08':['Parafuso M8','C','un'],'TP-01':['Tampa plástica','C','un']},
+ estrutura:[['CJ-100','SB-10',1],['CJ-100','SB-20',2],['CJ-100','PF-08',8],['CJ-100','TP-01',1],['CJ-200','SB-10',2],['CJ-200','SB-30',1],['CJ-200','PF-08',12],['CJ-300','PN-40B',1],['CJ-300','SB-20',1],['CJ-300','PF-08',6],['SB-10','SB-11',1],['SB-10','TB-40',1.2],['SB-11','CH-06',4.5],['SB-20','TB-40',.8],['SB-30','TB-40',2],['SB-30','CH-06',1.5],['PN-40B','PN-40',1],['PN-40','CH-03',3]].map(([pai,comp,qtd])=>({pai,comp,qtd})),
+ estoque:{'CJ-100':0,'CJ-200':0,'CJ-300':0,'SB-10':14,'SB-11':6,'SB-20':10,'SB-30':0,'PN-40B':12,'PN-40':5,'CH-06':90,'CH-03':40,'TB-40':110,'PF-08':700,'TP-01':20},
+ carteira:[['1001','Alfa Máquinas','CJ-100',10,'2027-01-11','2026-12-01',1850],['1002','Beta Tratores','CJ-200',6,'2027-01-15','2026-12-02',3200],['1003','Gama Implementos','CJ-100',8,'2027-01-15','2026-12-04',1850],['1004','Delta Agrícola','CJ-300',20,'2027-01-20','2026-12-03',640],['1005','Alfa Máquinas','CJ-200',5,'2027-01-25','2026-12-07',3200],['1006','Beta Tratores','CJ-300',15,'2027-01-29','2026-12-09',640]].map(([id,cli,item,qtd,prazo,entrada,preco])=>({id,cli,item,qtd,prazo,entrada,preco})),
+ ocs:[{id:'OC 501',item:'CH-06',qtd:60,chega:'2027-01-18',tipo:1},{id:'OC 502',item:'CH-03',qtd:30,chega:'2027-01-27',tipo:2}]};
+const copia=o=>JSON.parse(JSON.stringify(o));
+// Cada teste tem base mínima própria; a resposta esperada foi calculada à mão.
+function testes(atual,cfg){const mini=(est,carteira,ocs=[])=>{const d=copia(ORIG);for(const i in d.estoque)d.estoque[i]=est[i]||0;d.carteira=carteira;d.ocs=ocs;return d};
+  const ped=(id,item,qtd,prazo,entrada='2026-12-01')=>({id,cli:'',item,qtd,prazo,entrada,preco:1}),nv=(d,o={})=>rodar(d,{metodo:'nivel',...o}),R=[];
+  const T=(nome,conta,esp,obt)=>R.push({nome,conta,esp:String(esp),obt:String(obt),ok:String(esp)===String(obt)});
+  let a=nv(mini({'SB-10':5},[ped('A','SB-10',5,'2027-01-10')])).pedidos[0];
+  T('Subconjunto pronto não explode','5 bases pedidas, 5 prontas. Falta de chapa:',0,a.faltas['CH-06']||0);
+  a=nv(mini({'SB-10':3},[ped('A','SB-10',5,'2027-01-10')])).pedidos[0];
+  T('Só o que falta desce','5 pedidas, 3 prontas. 2 × 4,5 kg de chapa:',9,r3(a.faltas['CH-06']));
+  a=nv(mini({'SB-10':3,'SB-11':1},[ped('A','SB-10',5,'2027-01-10')])).pedidos[0];
+  T('Desconta em dois níveis','5 pedidas, 3 bases e 1 chapa cortada prontas. 1 × 4,5 kg:',4.5,r3(a.faltas['CH-06']));
+  let x=nv(mini({'TP-01':9,'PF-08':99,'SB-20':9,'SB-10':1},[ped('B','CJ-100',1,'2027-01-10','2026-12-05'),ped('A','CJ-100',1,'2027-01-10','2026-12-02')])).pedidos;
+  T('Empate vai para quem entrou primeiro','Uma base para dois pedidos no mesmo dia. Quem libera:','A',x.filter(o=>o.livre).map(o=>o.p.id).join());
+  x=nv(mini({},[ped('A','CH-06',10,'2027-01-10'),ped('B','CH-06',10,'2027-01-20')],[{id:'',item:'CH-06',qtd:20,chega:'2027-01-15',tipo:1}]),{base:1}).pedidos;
+  T('Compra atrasada não salva pedido anterior','Compra chega dia 15; entregas dias 10 e 20. Quem libera:','B',x.filter(o=>o.livre).map(o=>o.p.id).join());
+  x=rodar(mini({},[ped('A','CH-06',10,'2027-01-10'),ped('B','CH-06',10,'2027-01-20')],[{id:'',item:'CH-06',qtd:20,chega:'2027-01-15',tipo:1}]),{metodo:'achatada',base:1}).pedidos;
+  T('Na achatada, a mesma compra libera os dois','Mesmos dados do teste anterior, sem olhar a data. Quem libera:','A,B',x.filter(o=>o.livre).map(o=>o.p.id).join());
+  // Caso do componente C: A usa o subconjunto S (2 C por S); B usa 3 C direto.
+  const cc=(est,q=[1,1])=>({itens:{A:['Produto A','P','un'],B:['Produto B','P','un'],S:['Subconjunto S','P','un'],C:['Componente C','C','un']},estrutura:[{pai:'A',comp:'S',qtd:1},{pai:'S',comp:'C',qtd:2},{pai:'B',comp:'C',qtd:3}],estoque:{A:0,B:0,S:0,C:0,...est},ocs:[],carteira:[ped('A','A',q[0],'2027-01-10'),ped('B','B',q[1],'2027-01-20')]}),
+   res=d=>{const o=nv(d);return o.pedidos.map(y=>y.p.id+(y.livre?' libera':' falta '+r3(y.faltas.C))).join(', ')+', sobra '+r3(o.L.C.reduce((t,l)=>t+l.q,0))};
+  T('Componente C por dois caminhos, com S pronto','A usa S, que leva 2 C. B usa 3 C direto. Estoque: 1 S e 2 C. Situação e sobra de C:','A libera, B falta 1, sobra 0',res(cc({S:1,C:2})));
+  T('Componente C por dois caminhos, sem S pronto','Mesmo caso, com 0 S e 2 C. A fabrica o S e usa os 2 C:','A libera, B falta 3, sobra 0',res(cc({C:2})));
+  const dd=cc({S:5});dd.estrutura=[{pai:'A',comp:'S',qtd:1},{pai:'B',comp:'S',qtd:1},{pai:'S',comp:'C',qtd:2}];dd.carteira[0].qtd=3;dd.carteira[1].qtd=4;
+  T('Subconjunto dividido entre dois produtos','5 S prontos. A pede 3 e B pede 4. B usa 2 e fabrica 2, com 2 C cada. Falta de C no B:',4,r3(nv(dd).pedidos[1].faltas.C));
+  x=nv(mini({'CJ-100':3},[ped('A','CJ-100',5,'2027-01-10')])).pedidos;
+  T('Pedido parcial não conta como faturável','5 unidades pedidas, 3 prontas e nada para fazer as outras 2. Quantidade liberada para faturar:',0,x.reduce((t,o)=>t+(o.livre?o.p.qtd:0),0));
+  const z=copia(atual);for(const i in z.itens)if(filhos(z,i).length)z.estoque[i]=0;const s=m=>rodar(z,{...cfg,base:0,metodo:m}).pedidos.map(o=>o.p.id+(o.livre?'+':'-')).join(' ');
+  T('Sem nada pronto, os dois cálculos empatam','Base atual com subconjuntos zerados e só estoque. Os resultados são iguais?','sim',s('nivel')===s('achatada')?'sim':'não');
+  const ini=lotes(atual,cfg.base),f=nv(atual,{...cfg}),uso={};const soma=n=>{uso[n.item]=(uso[n.item]||0)+n.est+n.oc;n.filhos.forEach(soma)};f.pedidos.forEach(o=>{if(o.livre||cfg.segura)soma(o.no)});
+  const tot=l=>l.reduce((t,i)=>t+i.q,0);T('Nenhuma peça é usada duas vezes','Base atual: usado + sobra é igual ao disponível em todos os itens?','sim',Object.keys(ini).every(i=>Math.abs(tot(ini[i])-tot(f.L[i])-(uso[i]||0))<1e-4)?'sim':'não');
+  return R}
+/*END*/
+{const $=i=>document.getElementById(i),KEY='motor-carteira-1',nf=x=>r3(x).toLocaleString('pt-BR',{maximumFractionDigits:2}),rs=x=>x.toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0}),dt=d=>d.slice(8)+'/'+d.slice(5,7);
+let db=copia(ORIG),cfg={base:0,tie:'entrada',segura:true},sel='1005';
+const nome=i=>db.itens[i][0],un=i=>db.itens[i][2],dataOk=d=>/^\d{4}-\d\d-\d\d$/.test(d),num=v=>{const n=parseFloat(v);return n>0&&n<1e7?n:0};
+function aplicar(s){if(!s)return;try{for(const i in db.estoque)if(s.e&&i in s.e)db.estoque[i]=num(s.e[i]);
+  (s.c||[]).forEach(([id,q,d])=>{const p=db.carteira.find(x=>x.id===id);if(p){p.qtd=num(q);if(dataOk(d))p.prazo=d}});
+  (s.o||[]).forEach(([id,q,d])=>{const p=db.ocs.find(x=>x.id===id);if(p){p.qtd=num(q);if(dataOk(d))p.chega=d}});
+  if(s.g){cfg={base:[0,1,2].includes(s.g.base)?s.g.base:0,tie:s.g.tie==='valor'?'valor':'entrada',segura:s.g.segura!==false}}
+  if(db.carteira.some(p=>p.id===s.s))sel=s.s}catch{}}
+const estado=()=>({e:db.estoque,c:db.carteira.map(p=>[p.id,p.qtd,p.prazo]),o:db.ocs.map(p=>[p.id,p.qtd,p.chega]),g:cfg,s:sel});
+function campos(){$('base').value=cfg.base;$('tie').value=cfg.tie;$('hold').checked=cfg.segura;const T={P:'Produzido',B:'Beneficiado',C:'Comprado'};
+  $('est').innerHTML=Object.keys(db.itens).map(i=>`<tr><td>${nome(i)}<small>${i}, ${un(i)}</small></td><td>${T[db.itens[i][1]]}</td><td class="q"><input id="e-${i}" data-k="e" data-i="${i}" type="number" min="0" step="any" inputmode="decimal" aria-label="Saldo de ${nome(i)}" value="${db.estoque[i]}"></td></tr>`).join('');
+  $('cart').innerHTML=db.carteira.map((p,n)=>`<tr><td>${p.id} ${nome(p.item)}<small>${p.cli}, entrou ${dt(p.entrada)}</small></td><td class="q"><input id="cq-${p.id}" data-k="cq" data-i="${n}" type="number" min="0" step="1" inputmode="numeric" aria-label="Quantidade do pedido ${p.id}" value="${p.qtd}"></td><td class="d"><input id="cd-${p.id}" data-k="cd" data-i="${n}" type="date" aria-label="Entrega do pedido ${p.id}" value="${p.prazo}"></td></tr>`).join('');
+  $('oc').innerHTML=db.ocs.map((p,n)=>`<tr><td>${p.id} ${nome(p.item)}<small>${p.tipo===1?'Liberada':'Planejada'}, ${un(p.item)}</small></td><td class="q"><input id="oq-${n}" data-k="oq" data-i="${n}" type="number" min="0" step="any" inputmode="decimal" aria-label="Quantidade da ${p.id}" value="${p.qtd}"></td><td class="d"><input id="od-${n}" data-k="od" data-i="${n}" type="date" aria-label="Chegada da ${p.id}" value="${p.chega}"></td></tr>`).join('');
+  $('bom').innerHTML=db.estrutura.map((e,n)=>`<tr><td>${n&&db.estrutura[n-1].pai===e.pai?'':nome(e.pai)}</td><td>${nome(e.comp)}</td><td class="n">${nf(e.qtd)} ${un(e.comp)}</td></tr>`).join('')}
+const galho=n=>{const p=[];if(n.est>EPS)p.push(`<span class="u">${nf(n.est)} do estoque</span>`);if(n.oc>EPS)p.push(`<span class="u">${nf(n.oc)} de compra</span>`);if(n.falta)p.push(n.fim?`<span class="f">faltam ${nf(n.falta)}</span>`:`${nf(n.falta)} a produzir`);
+  return `<li><div>${nome(n.item)}: ${nf(n.q)} ${un(n.item)}<small>${p.join(', ')||'nada a usar'}</small></div>${n.filhos.length?`<ul>${n.filhos.map(galho).join('')}</ul>`:''}</li>`};
+function calc(){const A=rodar(db,{...cfg,metodo:'achatada'}).pedidos,N=rodar(db,{...cfg,metodo:'nivel'}).pedidos,tot=db.carteira.reduce((t,p)=>t+p.qtd*p.preco,0);
+  [A,N].forEach((R,k)=>{const ok=R.filter(o=>o.livre),v=ok.reduce((t,o)=>t+o.p.qtd*o.p.preco,0);$('v'+k).textContent=rs(v);$('b'+k).style.width=(tot?v/tot*100:0)+'%';$('n'+k).textContent=`${ok.length} de ${R.length} pedidos liberados, de ${rs(tot)}`});
+  $('list').innerHTML=N.map((o,i)=>{const a=A[i],d=o.livre!==a.livre;return `<button class="ped" data-p="${o.p.id}" aria-pressed="${o.p.id===sel}"><span>${o.p.id} ${o.p.cli}<small>${nf(o.p.qtd)} × ${nome(o.p.item)}, ${dt(o.p.prazo)}, ${rs(o.p.qtd*o.p.preco)}</small></span><span class="s ${a.livre?'ok':''} ${d?'dif':''}">${a.livre?'Libera':'Trava'}</span><span class="s ${o.livre?'ok':''}">${o.livre?'Libera':'Trava'}</span></button>`}).join('');
+  const i=N.findIndex(o=>o.p.id===sel),o=N[i],lst=f=>Object.keys(f).map(k=>`${nf(f[k])} ${un(k)} de ${nome(k)}`).join(' e ');
+  $('th').textContent=`Pedido ${o.p.id}, nível por nível`;$('tp').textContent=(o.livre?'Libera.':'Trava por falta de '+lst(o.faltas)+'.')+(A[i].livre?' Na achatada, libera.':' Na achatada, faltariam '+lst(A[i].faltas)+'.');
+  $('tree').innerHTML='<ul>'+galho(o.no)+'</ul>';
+  const so=R=>{const t={};R.forEach(o=>{for(const k in o.faltas)t[k]=(t[k]||0)+o.faltas[k]});return t},seg=m=>so(rodar(db,{...cfg,segura:true,metodo:m}).pedidos),fa=seg('achatada'),fn=seg('nivel');
+  $('falta').innerHTML=Object.keys(db.itens).filter(k=>db.itens[k][1]==='C').map(k=>`<tr><td>${nome(k)}</td><td class="n">${nf(fa[k]||0)} ${un(k)}</td><td class="n">${nf(fn[k]||0)} ${un(k)}</td></tr>`).join('');
+  const R=testes(db,cfg),ok=R.filter(t=>t.ok).length;$('sum').textContent=`${ok} de ${R.length} passaram. Os dois últimos usam a base que está na tela.`;
+  $('tests').innerHTML=R.map(t=>`<div class="${t.ok?'':'bad'}"><b>${t.ok?'Passou':'Falhou'}</b> ${t.nome}<small>${t.conta} esperado ${t.esp.replace('.',',')}, calculado ${t.obt.replace('.',',')}.</small></div>`).join('');
+  try{localStorage.setItem(KEY,JSON.stringify(estado()))}catch{}}
+addEventListener('input',e=>{const t=e.target,k=t.dataset?.k,i=t.dataset?.i;
+  if(t.id==='base')cfg.base=+t.value;else if(t.id==='tie')cfg.tie=t.value;else if(t.id==='hold')cfg.segura=t.checked;
+  else if(k==='e')db.estoque[i]=num(t.value);else if(k==='cq')db.carteira[i].qtd=num(t.value);else if(k==='oq')db.ocs[i].qtd=num(t.value);
+  else if(k==='cd'&&dataOk(t.value))db.carteira[i].prazo=t.value;else if(k==='od'&&dataOk(t.value))db.ocs[i].chega=t.value;else return;calc()});
+$('list').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;sel=b.dataset.p;calc();document.querySelector(`[data-p="${sel}"]`).focus({preventScroll:true});if(innerWidth<960)$('th').scrollIntoView({block:'start'})});
+$('zero').onclick=()=>{for(const i in db.itens)if(filhos(db,i).length)db.estoque[i]=0;campos();calc()};
+$('reset').onclick=()=>{db=copia(ORIG);cfg={base:0,tie:'entrada',segura:true};sel='1005';campos();calc()};
+let salvo=null;try{salvo=JSON.parse(localStorage.getItem(KEY))}catch{}
+const start=d=>{aplicar(d&&d.e?d:salvo);campos();calc()},h=window.claude?.hot;h?.snapshot?.(()=>estado());h?.ready?h.ready(start):start(h?.data);
+}
+</script></body></html>
