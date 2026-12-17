@@ -44,3 +44,11 @@ Status: corrigido (commit 868c542, 19 de 19 testes passando)
 - Como reproduzir: no estado `motor-carteira-1` do localStorage, grave em um pedido ou ordem uma data como `2027-02-31` (preservando os demais campos). Recarregue. A data é aceita pelo estado e pode influenciar a ordenação ou a elegibilidade de compras como se fosse válida.
 - Sugestão: validar que a data parseada retorna exatamente os mesmos componentes de ano, mês e dia antes de aplicar estado persistido.
 Status: corrigido (commit 868c542, 19 de 19 testes passando)
+
+### 4. Folha produzida ou beneficiada também limita a montagem
+- Onde: `explodir` e `atender`; seção "O que este teste ainda não faz"
+- Gravidade: dúvida
+- O que acontece: `explodir` registra falta sempre que um item sem filhos não tem saldo, sem consultar `db.itens[item][1]`. Assim, uma folha classificada como produzido (`P`) ou beneficiado (`B`) limita `montaveis` do mesmo modo que uma matéria-prima comprada (`C`), embora a seção de limitações diga que somente item comprado em falta limita as unidades.
+- Como reproduzir: em uma base de teste, deixe sem filhos um item tipo `P` (por exemplo, remova as linhas de estrutura de `SB-30`), deixe seu estoque em zero e peça uma unidade dele. Nível por nível retorna zero liberadas e falta de `SB-30`. Pela regra descrita, a falta de item não comprado deveria ser tratada como algo a produzir e não limitar unidades, ou a limitação precisa ser explicitada.
+- Sugestão: decidir e documentar a regra para item produzido/beneficiado sem estrutura; se não deve limitar, usar o tipo do item ao decidir quais faltas entram no cálculo de capacidade.
+Status: aberto
