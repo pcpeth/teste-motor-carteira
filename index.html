@@ -74,15 +74,16 @@ function tirar(L,item,q,prazo){let est=0,oc=0;for(const l of L[item]){if(l.d>pra
 const filhos=(db,i)=>db.estrutura.filter(e=>e.pai===i);
 // Nível por nível: usa o pronto deste nível; só o que falta desce.
 function explodir(db,L,item,q,prazo,faltas){const t=tirar(L,item,q,prazo);let f=q-t.est-t.oc;if(f<EPS)f=0;
-  const fs=filhos(db,item),no={item,q,...t,falta:f,fim:!fs.length,filhos:[]};
-  if(f&&!fs.length)faltas[item]=(faltas[item]||0)+f;
+  const fs=filhos(db,item),comp=db.itens[item][1]==='C',no={item,q,...t,falta:f,fim:!fs.length&&comp,filhos:[]};
+  // Só item comprado em falta limita as unidades; folha produzida ou beneficiada sem saldo fica "a produzir".
+  if(f&&!fs.length&&comp)faltas[item]=(faltas[item]||0)+f;
   if(f)no.filhos=fs.map(e=>explodir(db,L,e.comp,f*e.qtd,prazo,faltas));return no}
 // Achatada: a compra soma no estoque sem olhar a data. Quantidade acumulada de cada comprado por unidade do item final.
 function achatar(db,item,q=1,out={}){const fs=filhos(db,item);if(!fs.length)out[item]=(out[item]||0)+q;else fs.forEach(e=>achatar(db,e.comp,q*e.qtd,out));return out}
 // Explode q unidades contra os lotes L, consome o que usar e devolve a árvore e as faltas de comprados.
 function atender(db,L,metodo,item,q,prazo){const faltas={};if(metodo==='nivel'){const no=explodir(db,L,item,q,prazo,faltas);return{no,faltas}}
   const sem='9999-12-31',t=tirar(L,item,q,sem),f=Math.max(0,q-t.est-t.oc),a=f>EPS?achatar(db,item,f):{};
-  for(const i in a){const u=tirar(L,i,a[i],sem),x=a[i]-u.est-u.oc;if(x>EPS)faltas[i]=x}return{faltas}}
+  for(const i in a){const u=tirar(L,i,a[i],sem),x=a[i]-u.est-u.oc;if(x>EPS&&db.itens[i][1]==='C')faltas[i]=x}return{faltas}}
 // Maior número de unidades completas que o material do momento permite montar (busca binária, sem mexer em L).
 function montaveis(db,L,metodo,item,q,prazo){const J=JSON.stringify(L),cabe=k=>!Object.keys(atender(db,JSON.parse(J),metodo,item,k,prazo).faltas).length;
   let lo=0,hi=Math.floor(q);while(lo<hi){const m=Math.ceil((lo+hi)/2);cabe(m)?lo=m:hi=m-1}return lo}
@@ -136,6 +137,8 @@ function testes(atual,cfg){const mini=(est,carteira,ocs=[])=>{const d=copia(ORIG
   T('Sem nada pronto, os dois cálculos empatam','Base atual com subconjuntos zerados e só estoque. Unidades liberadas e faltas de cada pedido são iguais?','sim',s('nivel')===s('achatada')?'sim':'não');
   x=rodar(mini({},[ped('Z','CJ-100',0,'2027-01-10'),ped('A','CH-06',5,'2027-01-10')]),{metodo:'nivel'}).pedidos;
   T('Pedido de quantidade zero não conta como completo','Pedido Z com quantidade 0 e pedido A de 5 kg sem estoque. Quem libera:','nenhum',x.filter(o=>o.livre).map(o=>o.p.id).join()||'nenhum');
+  const sf=mini({},[ped('A','SB-30',1,'2027-01-10')]);sf.estrutura=sf.estrutura.filter(e=>e.pai!=='SB-30');
+  T('Folha produzida sem estoque não limita','SB-30 (produzido) sem estrutura e sem estoque, 1 unidade pedida. Liberadas nos dois cálculos:','A 1 de 1 | A 1 de 1',un3(nv(sf))+' | '+un3(rodar(sf,{metodo:'achatada'})));
   T('Data inexistente é rejeitada','31/02/2027 e mês 13 recusados; 28/02/2027 e 29/02/2028 aceitos:','não,não,sim,sim',[dataOk('2027-02-31'),dataOk('2027-13-01'),dataOk('2027-02-28'),dataOk('2028-02-29')].map(v=>v?'sim':'não').join());
   const ini=lotes(atual,cfg.base),f=nv(atual,{...cfg}),uso={};const soma=n=>{uso[n.item]=(uso[n.item]||0)+n.est+n.oc;n.filhos.forEach(soma)};f.pedidos.forEach(o=>{soma(o.no);if(cfg.segura)soma(o.noP)});
   const tot=l=>l.reduce((t,i)=>t+i.q,0);T('Nenhuma peça é usada duas vezes','Base atual: usado + sobra é igual ao disponível em todos os itens?','sim',Object.keys(ini).every(i=>Math.abs(tot(ini[i])-tot(f.L[i])-(uso[i]||0))<1e-4)?'sim':'não');
