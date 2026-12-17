@@ -62,6 +62,8 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 <script>
 /*ENGINE*/
 const EPS=1e-6, r3=x=>Math.round(x*1000)/1000;
+// Data válida: formato AAAA-MM-DD e existente no calendário (rejeita 2027-02-31).
+const dataOk=d=>{if(typeof d!=='string'||!/^\d{4}-\d\d-\d\d$/.test(d))return false;const t=new Date(d+'T00:00:00Z');return !isNaN(t)&&t.toISOString().slice(0,10)===d};
 // Fila: data de entrega; no empate, entrada na carteira ou maior valor.
 const ordenar=(ps,tie)=>[...ps].sort((a,b)=>a.prazo.localeCompare(b.prazo)||(tie==='valor'?b.qtd*b.preco-a.qtd*a.preco:0)||a.entrada.localeCompare(b.entrada)||a.id.localeCompare(b.id));
 // Lotes por item: o estoque vale desde já; a compra vale a partir da chegada.
@@ -88,7 +90,7 @@ function montaveis(db,L,metodo,item,q,prazo){const J=JSON.stringify(L),cabe=k=>!
 function rodar(db,{metodo,base=0,tie='entrada',segura=true}){const L=lotes(db,base);
   return{L,pedidos:ordenar(db.carteira,tie).map(p=>{const lib=montaveis(db,L,metodo,p.item,p.qtd,p.prazo),pend=p.qtd-lib;
     const A=atender(db,L,metodo,p.item,lib,p.prazo),B=atender(db,segura?L:JSON.parse(JSON.stringify(L)),metodo,p.item,pend,p.prazo);
-    return{p,lib,pend,livre:pend<EPS,faltas:B.faltas,no:A.no,noP:B.no}})}}
+    return{p,lib,pend,livre:p.qtd>0&&pend<EPS,faltas:B.faltas,no:A.no,noP:B.no}})}}
 const ORIG={
  itens:{'CJ-100':['Suporte do motor','P','un'],'CJ-200':['Chassi compacto','P','un'],'CJ-300':['Proteção lateral','P','un'],'SB-10':['Base soldada','P','un'],'SB-11':['Chapa cortada','P','un'],'SB-20':['Braço soldado','P','un'],'SB-30':['Travessa','P','un'],'PN-40B':['Painel zincado','B','un'],'PN-40':['Painel cortado','P','un'],'CH-06':['Chapa 6 mm','C','kg'],'CH-03':['Chapa 3 mm','C','kg'],'TB-40':['Tubo 40 mm','C','m'],'PF-08':['Parafuso M8','C','un'],'TP-01':['Tampa plástica','C','un']},
  estrutura:[['CJ-100','SB-10',1],['CJ-100','SB-20',2],['CJ-100','PF-08',8],['CJ-100','TP-01',1],['CJ-200','SB-10',2],['CJ-200','SB-30',1],['CJ-200','PF-08',12],['CJ-300','PN-40B',1],['CJ-300','SB-20',1],['CJ-300','PF-08',6],['SB-10','SB-11',1],['SB-10','TB-40',1.2],['SB-11','CH-06',4.5],['SB-20','TB-40',.8],['SB-30','TB-40',2],['SB-30','CH-06',1.5],['PN-40B','PN-40',1],['PN-40','CH-03',3]].map(([pai,comp,qtd])=>({pai,comp,qtd})),
@@ -130,15 +132,18 @@ function testes(atual,cfg){const mini=(est,carteira,ocs=[])=>{const d=copia(ORIG
   const dis=pc([...sh,['A','D',1]],{S:5,D:2},[ped('A','A',4,'2027-01-10'),ped('B','B',3,'2027-01-20')]);
   T('Compartilhado, saldo pendente segura','5 S prontos. A pede 4, mas só há D para 2. Os outros 2 S ficam presos no A:','A 2 de 4, B 1 de 3',un3(nv(dis)));
   T('Compartilhado, saldo pendente solta','Mesmo caso, mas os S que sobram do A vão para o B:','A 2 de 4, B 3 de 3',un3(nv(dis,{segura:false})));
-  const z=copia(atual);for(const i in z.itens)if(filhos(z,i).length)z.estoque[i]=0;const s=m=>rodar(z,{...cfg,base:0,metodo:m}).pedidos.map(o=>o.p.id+':'+o.lib).join(' ');
-  T('Sem nada pronto, os dois cálculos empatam','Base atual com subconjuntos zerados e só estoque. Os resultados são iguais?','sim',s('nivel')===s('achatada')?'sim':'não');
+  const z=copia(atual);for(const i in z.itens)if(filhos(z,i).length)z.estoque[i]=0;const s=m=>rodar(z,{...cfg,base:0,metodo:m}).pedidos.map(o=>o.p.id+':'+o.lib+':'+Object.keys(o.faltas).sort().map(k=>k+'='+r3(o.faltas[k])).join(',')).join(' ');
+  T('Sem nada pronto, os dois cálculos empatam','Base atual com subconjuntos zerados e só estoque. Unidades liberadas e faltas de cada pedido são iguais?','sim',s('nivel')===s('achatada')?'sim':'não');
+  x=rodar(mini({},[ped('Z','CJ-100',0,'2027-01-10'),ped('A','CH-06',5,'2027-01-10')]),{metodo:'nivel'}).pedidos;
+  T('Pedido de quantidade zero não conta como completo','Pedido Z com quantidade 0 e pedido A de 5 kg sem estoque. Quem libera:','nenhum',x.filter(o=>o.livre).map(o=>o.p.id).join()||'nenhum');
+  T('Data inexistente é rejeitada','31/02/2027 e mês 13 recusados; 28/02/2027 e 29/02/2028 aceitos:','não,não,sim,sim',[dataOk('2027-02-31'),dataOk('2027-13-01'),dataOk('2027-02-28'),dataOk('2028-02-29')].map(v=>v?'sim':'não').join());
   const ini=lotes(atual,cfg.base),f=nv(atual,{...cfg}),uso={};const soma=n=>{uso[n.item]=(uso[n.item]||0)+n.est+n.oc;n.filhos.forEach(soma)};f.pedidos.forEach(o=>{soma(o.no);if(cfg.segura)soma(o.noP)});
   const tot=l=>l.reduce((t,i)=>t+i.q,0);T('Nenhuma peça é usada duas vezes','Base atual: usado + sobra é igual ao disponível em todos os itens?','sim',Object.keys(ini).every(i=>Math.abs(tot(ini[i])-tot(f.L[i])-(uso[i]||0))<1e-4)?'sim':'não');
   return R}
 /*END*/
 {const $=i=>document.getElementById(i),KEY='motor-carteira-1',nf=x=>r3(x).toLocaleString('pt-BR',{maximumFractionDigits:2}),rs=x=>x.toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0}),dt=d=>d.slice(8)+'/'+d.slice(5,7);
 let db=copia(ORIG),cfg={base:0,tie:'entrada',segura:true},sel='1005';
-const nome=i=>db.itens[i][0],un=i=>db.itens[i][2],dataOk=d=>/^\d{4}-\d\d-\d\d$/.test(d),num=v=>{const n=parseFloat(v);return n>0&&n<1e7?n:0};
+const nome=i=>db.itens[i][0],un=i=>db.itens[i][2],num=v=>{const n=parseFloat(v);return n>0&&n<1e7?n:0};
 function aplicar(s){if(!s)return;try{for(const i in db.estoque)if(s.e&&i in s.e)db.estoque[i]=num(s.e[i]);
   (s.c||[]).forEach(([id,q,d])=>{const p=db.carteira.find(x=>x.id===id);if(p){p.qtd=Math.floor(num(q));if(dataOk(d))p.prazo=d}});
   (s.o||[]).forEach(([id,q,d])=>{const p=db.ocs.find(x=>x.id===id);if(p){p.qtd=num(q);if(dataOk(d))p.chega=d}});
@@ -153,15 +158,15 @@ function campos(){$('base').value=cfg.base;$('tie').value=cfg.tie;$('hold').chec
 const galho=n=>{const p=[];if(n.est>EPS)p.push(`<span class="u">${nf(n.est)} do estoque</span>`);if(n.oc>EPS)p.push(`<span class="u">${nf(n.oc)} de compra</span>`);if(n.falta)p.push(n.fim?`<span class="f">faltam ${nf(n.falta)}</span>`:`${nf(n.falta)} a produzir`);
   return `<li><div>${nome(n.item)}: ${nf(n.q)} ${un(n.item)}<small>${p.join(', ')||'nada a usar'}</small></div>${n.filhos.length?`<ul>${n.filhos.map(galho).join('')}</ul>`:''}</li>`};
 function calc(){const A=rodar(db,{...cfg,metodo:'achatada'}).pedidos,N=rodar(db,{...cfg,metodo:'nivel'}).pedidos,tot=db.carteira.reduce((t,p)=>t+p.qtd*p.preco,0);
-  [A,N].forEach((R,k)=>{const c=R.filter(o=>o.livre).length,q=R.filter(o=>!o.livre&&o.lib).length,v=R.reduce((t,o)=>t+o.lib*o.p.preco,0);$('v'+k).textContent=rs(v);$('b'+k).style.width=(tot?v/tot*100:0)+'%';$('n'+k).textContent=`de ${rs(tot)} em carteira. ${c} ${c===1?'pedido completo':'pedidos completos'}, ${q} ${q===1?'parcial':'parciais'}, ${R.length-c-q} sem nada`});
-  $('list').innerHTML=N.map((o,i)=>{const a=A[i],d=o.lib!==a.lib,cl=x=>x.livre?'ok':x.lib?'par':'',tx=x=>x.livre?'Completo':nf(x.lib)+' de '+nf(x.p.qtd);return `<button class="ped" data-p="${o.p.id}" aria-pressed="${o.p.id===sel}"><span>${o.p.id} ${o.p.cli}<small>${nf(o.p.qtd)} × ${nome(o.p.item)}, ${dt(o.p.prazo)}, ${rs(o.p.qtd*o.p.preco)}</small></span><span class="s ${cl(a)} ${d?'dif':''}">${tx(a)}</span><span class="s ${cl(o)}">${tx(o)}</span></button>`}).join('');
+  [A,N].forEach((R,k)=>{const c=R.filter(o=>o.livre).length,q=R.filter(o=>!o.livre&&o.lib).length,v=R.reduce((t,o)=>t+o.lib*o.p.preco,0);$('v'+k).textContent=rs(v);$('b'+k).style.width=(tot?v/tot*100:0)+'%';$('n'+k).textContent=`de ${rs(tot)} em carteira. ${c} ${c===1?'pedido completo':'pedidos completos'}, ${q} ${q===1?'parcial':'parciais'}, ${R.filter(o=>o.p.qtd>0).length-c-q} sem nada`});
+  $('list').innerHTML=N.map((o,i)=>{const a=A[i],d=o.lib!==a.lib,cl=x=>x.livre?'ok':x.lib?'par':'',tx=x=>x.p.qtd<=0?'Sem qtd':x.livre?'Completo':nf(x.lib)+' de '+nf(x.p.qtd);return `<button class="ped" data-p="${o.p.id}" aria-pressed="${o.p.id===sel}"><span>${o.p.id} ${o.p.cli}<small>${nf(o.p.qtd)} × ${nome(o.p.item)}, ${dt(o.p.prazo)}, ${rs(o.p.qtd*o.p.preco)}</small></span><span class="s ${cl(a)} ${d?'dif':''}">${tx(a)}</span><span class="s ${cl(o)}">${tx(o)}</span></button>`}).join('');
   const i=N.findIndex(o=>o.p.id===sel),o=N[i],lst=f=>Object.keys(f).map(k=>`${nf(f[k])} ${un(k)} de ${nome(k)}`).join(' e ');
-  $('th').textContent=`Pedido ${o.p.id}, nível por nível`;const diz=x=>x.livre?`monta as ${nf(x.p.qtd)} unidades`:`monta ${nf(x.lib)} de ${nf(x.p.qtd)}; para as outras ${nf(x.pend)} faltam ${lst(x.faltas)}`;
+  $('th').textContent=`Pedido ${o.p.id}, nível por nível`;const diz=x=>x.p.qtd<=0?'pedido sem quantidade, não consome material':x.livre?`monta as ${nf(x.p.qtd)} unidades`:`monta ${nf(x.lib)} de ${nf(x.p.qtd)}; para as outras ${nf(x.pend)} faltam ${lst(x.faltas)}`;
   $('tp').textContent=`Nível por nível: ${diz(o)}. Achatada: ${diz(A[i])}.`;
-  $('tree').innerHTML=(o.lib?`<h3>Unidades liberadas: ${nf(o.lib)}</h3><ul>${galho(o.no)}</ul>`:'')+(o.livre?'':`<h3 style="margin-top:16px">Saldo pendente: ${nf(o.pend)}</h3><ul>${galho(o.noP)}</ul>`);
+  $('tree').innerHTML=(o.lib?`<h3>Unidades liberadas: ${nf(o.lib)}</h3><ul>${galho(o.no)}</ul>`:'')+(o.livre||o.p.qtd<=0?'':`<h3 style="margin-top:16px">Saldo pendente: ${nf(o.pend)}</h3><ul>${galho(o.noP)}</ul>`);
   const so=R=>{const t={};R.forEach(o=>{for(const k in o.faltas)t[k]=(t[k]||0)+o.faltas[k]});return t},seg=m=>so(rodar(db,{...cfg,segura:true,metodo:m}).pedidos),fa=seg('achatada'),fn=seg('nivel');
   $('falta').innerHTML=Object.keys(db.itens).filter(k=>db.itens[k][1]==='C').map(k=>`<tr><td>${nome(k)}</td><td class="n">${nf(fa[k]||0)} ${un(k)}</td><td class="n">${nf(fn[k]||0)} ${un(k)}</td></tr>`).join('');
-  const R=testes(db,cfg),ok=R.filter(t=>t.ok).length;$('sum').textContent=`${ok} de ${R.length} passaram. Os dois últimos usam a base que está na tela.`;
+  const R=testes(db,cfg),ok=R.filter(t=>t.ok).length;$('sum').textContent=`${ok} de ${R.length} passaram. Só “Sem nada pronto” e “Nenhuma peça é usada duas vezes” usam a base que está na tela.`;
   $('tests').innerHTML=R.map(t=>`<div class="${t.ok?'':'bad'}"><b>${t.ok?'Passou':'Falhou'}</b> ${t.nome}<small>${t.conta} esperado ${t.esp.replace('.',',')}, calculado ${t.obt.replace('.',',')}.</small></div>`).join('');
   try{localStorage.setItem(KEY,JSON.stringify(estado()))}catch{}}
 addEventListener('input',e=>{const t=e.target,k=t.dataset?.k,i=t.dataset?.i;
