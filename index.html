@@ -47,7 +47,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 @media(max-width:600px){td input[type=date]{padding:6px 4px;font-size:16px}td.d{width:138px}td.q{width:78px}}
 </style>
 <section><h2>Mexa na base e veja o que muda</h2>
-<div class="acts"><button id="zero">Zerar subconjuntos</button><button id="reset">Voltar à base original</button></div>
+<div class="acts"><button id="zero">Zerar subconjuntos</button><button id="reset">Voltar à base original</button><button id="load">Carregar base (JSON)</button><input type="file" id="file" accept=".json,application/json" hidden><span id="msg" role="status"></span></div>
 <div class="grid"><div><h3>Estoque</h3><table><thead><tr><th>Item</th><th>Tipo</th><th>Saldo</th></tr></thead><tbody id="est"></tbody></table></div>
 <div><h3>Carteira</h3><table><thead><tr><th>Pedido</th><th>Qtd</th><th>Entrega</th></tr></thead><tbody id="cart"></tbody></table>
 <h3 style="margin-top:28px">Ordens de compra</h3><table><thead><tr><th>Ordem</th><th>Qtd</th><th>Chegada</th></tr></thead><tbody id="oc"></tbody></table></div>
@@ -179,6 +179,21 @@ addEventListener('input',e=>{const t=e.target,k=t.dataset?.k,i=t.dataset?.i;
 $('list').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;sel=b.dataset.p;calc();document.querySelector(`[data-p="${sel}"]`).focus({preventScroll:true});if(innerWidth<960)$('th').scrollIntoView({block:'start'})});
 $('zero').onclick=()=>{for(const i in db.itens)if(filhos(db,i).length)db.estoque[i]=0;campos();calc()};
 $('reset').onclick=()=>{db=copia(ORIG);cfg={base:0,tie:'entrada',segura:true};sel='1005';campos();calc()};
+// Base própria: o arquivo é lido só no navegador, nada é enviado nem salvo.
+function validar(t){let b;try{b=JSON.parse(t)}catch{return'Arquivo não é um JSON válido.'}
+  if(!(b&&b.itens&&typeof b.itens==='object'&&Array.isArray(b.estrutura)&&b.estoque&&typeof b.estoque==='object'&&Array.isArray(b.carteira)&&Array.isArray(b.ocs)))return'Faltam campos: itens, estrutura, estoque, carteira ou ocs.';
+  const I=Object.keys(b.itens),has=i=>Object.prototype.hasOwnProperty.call(b.itens,i),nz=x=>typeof x==='number'&&isFinite(x)&&x>=0;
+  if(!I.length||I.length>3000||!b.carteira.length||b.carteira.length>50)return'Tamanho fora do limite: até 3000 itens e 50 pedidos.';
+  for(const i of I){const v=b.itens[i];if(!Array.isArray(v)||v.length<3||!['P','B','C'].includes(v[1]))return'Item inválido: '+i}
+  for(const e of b.estrutura)if(!has(e.pai)||!has(e.comp)||!(e.qtd>0))return'Estrutura inválida em '+e.pai+' > '+e.comp;
+  for(const i of I)b.estoque[i]=nz(+b.estoque[i])?+b.estoque[i]:0;
+  for(const p of b.carteira)if(typeof p.id!=='string'||!has(p.item)||!nz(p.qtd)||!dataOk(p.prazo)||!dataOk(p.entrada)||!nz(p.preco))return'Pedido inválido: '+p.id;
+  for(const o of b.ocs)if(!has(o.item)||!nz(o.qtd)||!dataOk(o.chega)||![1,2].includes(o.tipo))return'Ordem de compra inválida: '+o.id;
+  const st={},vis=i=>{if(st[i]===1)return true;if(st[i]===2)return false;st[i]=1;for(const e of b.estrutura)if(e.pai===i&&vis(e.comp))return true;st[i]=2;return false};
+  if(I.some(vis))return'A estrutura tem um ciclo: um item que contém a si mesmo.';return b}
+$('load').onclick=()=>$('file').click();
+$('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const r=validar(await f.text());if(typeof r==='string'){$('msg').textContent=r;return}
+  db=r;sel=db.carteira[0].id;$('msg').textContent=`Base carregada: ${db.carteira.length} pedidos e ${Object.keys(db.itens).length} itens.`;campos();calc()};
 let salvo=null;try{salvo=JSON.parse(localStorage.getItem(KEY))}catch{}
 const start=d=>{aplicar(d&&d.e?d:salvo);campos();calc()},h=window.claude?.hot;h?.snapshot?.(()=>estado());h?.ready?h.ready(start):start(h?.data);
 }
