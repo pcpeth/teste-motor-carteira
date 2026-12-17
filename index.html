@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Teste do motor de carteira</title>
-<meta name="claude:search" content="Bancada de testes com dados fictícios para um motor de atendimento de carteira (MRP). Compara, pedido a pedido, o cálculo com estrutura achatada e o cálculo nível por nível, que usa primeiro o subconjunto pronto. A pessoa edita estoque, pedidos e compras, abre um pedido para ver a explosão e confere testes automáticos. Fundo azul-escuro com destaque rosa.">
+<meta name="claude:search" content="Bancada de testes com dados fictícios para um motor de atendimento de carteira (MRP). Compara, pedido a pedido, o cálculo com estrutura achatada e o cálculo nível por nível, que usa primeiro o subconjunto pronto, e aceita entrega parcial. A pessoa edita estoque, pedidos e compras, abre um pedido para ver a explosão e confere testes automáticos. Fundo azul-escuro com destaque rosa.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600&display=swap">
 <style>
 :root{color-scheme:dark;--bg:#0a2540;--deep:#071b30;--up:#123656;--line:#2b5073;--ink:#fff;--soft:#b9d3e8;--sky:#8fd3ff;--pink:#ff7aa2}
@@ -24,22 +24,22 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 </style>
 <header>
 <h1>Teste do motor de carteira</h1>
-<p><span>Mesma base, dois cálculos. Quanto da carteira cada um diz que dá para entregar? Todos os dados são fictícios.</span></p>
+<p><span>Mesma base, dois cálculos. Quanto da carteira cada um diz que dá para montar? É faturamento potencial por material disponível, não promessa de data. Todos os dados são fictícios.</span></p>
 <div class="duel"><div><span>Estrutura achatada</span><b id="v0"></b><div class="bar"><i id="b0"></i></div><span id="n0"></span></div>
 <div class="new"><span>Nível por nível</span><b id="v1"></b><div class="bar"><i id="b1"></i></div><span id="n1"></span></div></div>
 <div class="ctl"><label for="base">Material considerado<select id="base"><option value="0">Só estoque</option><option value="1">Estoque + compras liberadas</option><option value="2">Estoque + liberadas + planejadas</option></select></label>
 <label for="tie">Mesma data de entrega<select id="tie"><option value="entrada">Quem entrou primeiro</option><option value="valor">Maior valor</option></select></label>
-<label class="chk" for="hold"><input type="checkbox" id="hold">Pedido travado segura o material</label></div>
+<label class="chk" for="hold"><input type="checkbox" id="hold">Saldo pendente segura o material</label></div>
 </header>
 <style>
 #fila{background:var(--deep)}.cols{display:grid;gap:28px}@media(min-width:960px){.cols{grid-template-columns:1.05fr 1fr}}
-.ped{display:grid;grid-template-columns:minmax(0,1fr) 84px 84px;gap:2px 10px;width:100%;text-align:left;border-radius:0;border:0;border-bottom:1px solid var(--line);background:none;padding:12px 10px;align-items:center}
-.ped[aria-pressed=true]{background:var(--up)}.ped small{color:var(--soft);font-size:14px;display:block}.ped .s{text-align:center;border-radius:6px;padding:5px 2px;font-size:15px;border:1px solid var(--line);color:var(--soft)}.ped .ok{background:var(--sky);color:#06203a;border-color:var(--sky);font-weight:600}.ped .dif{border-color:var(--pink);color:var(--pink)}.ped .ok.dif{background:var(--pink);color:#2b0613}
-.head{display:grid;grid-template-columns:minmax(0,1fr) 84px 84px;gap:10px;padding:0 10px 6px;font-size:14px;color:var(--soft);align-items:end}.head span+span{text-align:center;line-height:1.15}
+.ped{display:grid;grid-template-columns:minmax(0,1fr) 92px 92px;gap:2px 10px;width:100%;text-align:left;border-radius:0;border:0;border-bottom:1px solid var(--line);background:none;padding:12px 10px;align-items:center}
+.ped[aria-pressed=true]{background:var(--up)}.ped small{color:var(--soft);font-size:14px;display:block}.ped .s{text-align:center;border-radius:6px;padding:5px 2px;font-size:15px;border:1px solid var(--line);color:var(--soft)}.ped .ok{background:var(--sky);color:#06203a;border-color:var(--sky);font-weight:600}.ped .par{border-color:var(--sky);color:var(--sky)}.ped .dif{border-color:var(--pink);color:var(--pink)}.ped .ok.dif{background:var(--pink);color:#2b0613}
+.head{display:grid;grid-template-columns:minmax(0,1fr) 92px 92px;gap:10px;padding:0 10px 6px;font-size:14px;color:var(--soft);align-items:end}.head span+span{text-align:center;line-height:1.15}
 #tree ul{list-style:none;margin:0;padding:0 0 0 14px;border-left:1px solid var(--line)}#tree>ul{padding:0;border:0}#tree li{padding:7px 0}#tree li>div{line-height:1.35}#tree small{display:block;font-size:14px;color:var(--soft)}#tree .f{color:var(--pink);font-weight:600}#tree .u{color:var(--sky)}
 </style>
 <section id="fila"><h2>Pedidos na ordem em que pegam material</h2>
-<p><span>Toque em um pedido para ver a explosão. Em rosa, pedidos em que os dois cálculos discordam.</span></p>
+<p><span>Toque em um pedido para ver a explosão. Cada coluna mostra quantas unidades completas o material permite montar. Em rosa, onde os dois cálculos discordam.</span></p>
 <div class="cols"><div><div class="head"><span>Pedido</span><span>Achatada</span><span>Nível por nível</span></div><div id="list"></div></div>
 <div><h3 id="th"></h3><p id="tp"></p><div id="tree"></div></div></div></section>
 <style>
@@ -58,7 +58,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 </style>
 <section id="prova"><h2>Testes com resposta conferida à mão</h2><p id="sum"></p><div id="tests"></div>
 <h3 style="margin-top:32px">O que este teste ainda não faz</h3>
-<div><ul class="k"><li>A coluna “Achatada” reproduz a lógica descrita para o app original. Não é o código dele.</li><li>Na achatada, a compra soma no estoque sem olhar a data, como descrito para o app original. No nível por nível, ela só conta se chegar até a entrega do pedido.</li><li>Não desconta o tempo de produção de cada nível: material que chega no dia da entrega é aceito.</li><li>Subconjunto que falta é tratado como “a produzir”. Só item comprado em falta trava o pedido.</li></ul></div></section>
+<div><ul class="k"><li>A coluna “Achatada” reproduz a lógica descrita para o app original. Não é o código dele.</li><li>Na achatada, a compra soma no estoque sem olhar a data, como descrito para o app original. No nível por nível, ela só conta se chegar até a entrega do pedido.</li><li>O valor é o preço unitário vezes as unidades completas que o material permite montar. Não é promessa de entrega: capacidade e prazo da fábrica não entram.</li><li>Não desconta o tempo de produção de cada nível: material que chega no dia da entrega é aceito.</li><li>Subconjunto que falta é tratado como “a produzir”. Só item comprado em falta limita as unidades.</li></ul></div></section>
 <script>
 /*ENGINE*/
 const EPS=1e-6, r3=x=>Math.round(x*1000)/1000;
@@ -77,14 +77,18 @@ function explodir(db,L,item,q,prazo,faltas){const t=tirar(L,item,q,prazo);let f=
   if(f)no.filhos=fs.map(e=>explodir(db,L,e.comp,f*e.qtd,prazo,faltas));return no}
 // Achatada: a compra soma no estoque sem olhar a data. Quantidade acumulada de cada comprado por unidade do item final.
 function achatar(db,item,q=1,out={}){const fs=filhos(db,item);if(!fs.length)out[item]=(out[item]||0)+q;else fs.forEach(e=>achatar(db,e.comp,q*e.qtd,out));return out}
+// Explode q unidades contra os lotes L, consome o que usar e devolve a árvore e as faltas de comprados.
+function atender(db,L,metodo,item,q,prazo){const faltas={};if(metodo==='nivel'){const no=explodir(db,L,item,q,prazo,faltas);return{no,faltas}}
+  const sem='9999-12-31',t=tirar(L,item,q,sem),f=Math.max(0,q-t.est-t.oc),a=f>EPS?achatar(db,item,f):{};
+  for(const i in a){const u=tirar(L,i,a[i],sem),x=a[i]-u.est-u.oc;if(x>EPS)faltas[i]=x}return{faltas}}
+// Maior número de unidades completas que o material do momento permite montar (busca binária, sem mexer em L).
+function montaveis(db,L,metodo,item,q,prazo){const J=JSON.stringify(L),cabe=k=>!Object.keys(atender(db,JSON.parse(J),metodo,item,k,prazo).faltas).length;
+  let lo=0,hi=Math.floor(q);while(lo<hi){const m=Math.ceil((lo+hi)/2);cabe(m)?lo=m:hi=m-1}return lo}
+// Cada pedido leva as unidades montáveis; o resto vira saldo pendente, que segura ou não o material que tem.
 function rodar(db,{metodo,base=0,tie='entrada',segura=true}){const L=lotes(db,base);
-  return{L,pedidos:ordenar(db.carteira,tie).map(p=>{const antes=JSON.stringify(L),faltas={};let no;
-    if(metodo==='nivel')no=explodir(db,L,p.item,p.qtd,p.prazo,faltas);
-    else{const sem='9999-12-31',t=tirar(L,p.item,p.qtd,sem),f=Math.max(0,p.qtd-t.est-t.oc),a=f>EPS?achatar(db,p.item,f):{};
-      for(const i in a){const u=tirar(L,i,a[i],sem),x=a[i]-u.est-u.oc;if(x>EPS)faltas[i]=x}}
-    const livre=!Object.keys(faltas).length;
-    if(!livre&&!segura){const b=JSON.parse(antes);for(const i in L)L[i]=b[i]}
-    return{p,livre,faltas,no}})}}
+  return{L,pedidos:ordenar(db.carteira,tie).map(p=>{const lib=montaveis(db,L,metodo,p.item,p.qtd,p.prazo),pend=p.qtd-lib;
+    const A=atender(db,L,metodo,p.item,lib,p.prazo),B=atender(db,segura?L:JSON.parse(JSON.stringify(L)),metodo,p.item,pend,p.prazo);
+    return{p,lib,pend,livre:pend<EPS,faltas:B.faltas,no:A.no,noP:B.no}})}}
 const ORIG={
  itens:{'CJ-100':['Suporte do motor','P','un'],'CJ-200':['Chassi compacto','P','un'],'CJ-300':['Proteção lateral','P','un'],'SB-10':['Base soldada','P','un'],'SB-11':['Chapa cortada','P','un'],'SB-20':['Braço soldado','P','un'],'SB-30':['Travessa','P','un'],'PN-40B':['Painel zincado','B','un'],'PN-40':['Painel cortado','P','un'],'CH-06':['Chapa 6 mm','C','kg'],'CH-03':['Chapa 3 mm','C','kg'],'TB-40':['Tubo 40 mm','C','m'],'PF-08':['Parafuso M8','C','un'],'TP-01':['Tampa plástica','C','un']},
  estrutura:[['CJ-100','SB-10',1],['CJ-100','SB-20',2],['CJ-100','PF-08',8],['CJ-100','TP-01',1],['CJ-200','SB-10',2],['CJ-200','SB-30',1],['CJ-200','PF-08',12],['CJ-300','PN-40B',1],['CJ-300','SB-20',1],['CJ-300','PF-08',6],['SB-10','SB-11',1],['SB-10','TB-40',1.2],['SB-11','CH-06',4.5],['SB-20','TB-40',.8],['SB-30','TB-40',2],['SB-30','CH-06',1.5],['PN-40B','PN-40',1],['PN-40','CH-03',3]].map(([pai,comp,qtd])=>({pai,comp,qtd})),
@@ -115,11 +119,20 @@ function testes(atual,cfg){const mini=(est,carteira,ocs=[])=>{const d=copia(ORIG
   T('Componente C por dois caminhos, sem S pronto','Mesmo caso, com 0 S e 2 C. A fabrica o S e usa os 2 C:','A libera, B falta 3, sobra 0',res(cc({C:2})));
   const dd=cc({S:5});dd.estrutura=[{pai:'A',comp:'S',qtd:1},{pai:'B',comp:'S',qtd:1},{pai:'S',comp:'C',qtd:2}];dd.carteira[0].qtd=3;dd.carteira[1].qtd=4;
   T('Subconjunto dividido entre dois produtos','5 S prontos. A pede 3 e B pede 4. B usa 2 e fabrica 2, com 2 C cada. Falta de C no B:',4,r3(nv(dd).pedidos[1].faltas.C));
-  x=nv(mini({'CJ-100':3},[ped('A','CJ-100',5,'2027-01-10')])).pedidos;
-  T('Pedido parcial não conta como faturável','5 unidades pedidas, 3 prontas e nada para fazer as outras 2. Quantidade liberada para faturar:',0,x.reduce((t,o)=>t+(o.livre?o.p.qtd:0),0));
-  const z=copia(atual);for(const i in z.itens)if(filhos(z,i).length)z.estoque[i]=0;const s=m=>rodar(z,{...cfg,base:0,metodo:m}).pedidos.map(o=>o.p.id+(o.livre?'+':'-')).join(' ');
+  const un3=o=>o.pedidos.map(y=>y.p.id+' '+y.lib+' de '+y.p.qtd).join(', ');
+  T('Entrega parcial','5 unidades pedidas, 3 prontas e nada para fazer as outras 2. Liberadas:','A 3 de 5',un3(nv(mini({'CJ-100':3},[ped('A','CJ-100',5,'2027-01-10')]))));
+  const pc=(estrutura,est,carteira)=>{const d=cc(est);d.itens.D=['Componente D','C','un'];d.estoque.D=est.D||0;d.estrutura=estrutura.map(([pai,comp,qtd])=>({pai,comp,qtd}));d.carteira=carteira;return d},
+   a5=ped('A','A',5,'2027-01-10');
+  T('O material mais escasso manda','A leva 2 C e 1 D. Há 10 C (dá 5) e 3 D (dá 3). Pedido de 5:','A 3 de 5',un3(nv(pc([['A','C',2],['A','D',1]],{C:10,D:3},[a5]))));
+  T('Parcial com C no subconjunto e direto','A leva 1 S e 1 C; S leva 2 C. Há 1 S e 7 C. A 1ª unidade gasta 1 C, as outras gastam 3:','A 3 de 5',un3(nv(pc([['A','S',1],['A','C',1],['S','C',2]],{S:1,C:7},[a5]))));
+  const sh=[['A','S',1],['B','S',1],['S','C',2]],u=nv(pc(sh,{S:5,C:3},[ped('A','A',3,'2027-01-10'),ped('B','B',4,'2027-01-20')]));
+  T('Parcial com subconjunto compartilhado','5 S prontos e 3 C. A pede 3, B pede 4. B usa 2 S e monta mais 1 com 2 C:','A 3 de 3, B 3 de 4, falta 1 C',un3(u)+', falta '+r3(u.pedidos[1].faltas.C)+' C');
+  const dis=pc([...sh,['A','D',1]],{S:5,D:2},[ped('A','A',4,'2027-01-10'),ped('B','B',3,'2027-01-20')]);
+  T('Compartilhado, saldo pendente segura','5 S prontos. A pede 4, mas só há D para 2. Os outros 2 S ficam presos no A:','A 2 de 4, B 1 de 3',un3(nv(dis)));
+  T('Compartilhado, saldo pendente solta','Mesmo caso, mas os S que sobram do A vão para o B:','A 2 de 4, B 3 de 3',un3(nv(dis,{segura:false})));
+  const z=copia(atual);for(const i in z.itens)if(filhos(z,i).length)z.estoque[i]=0;const s=m=>rodar(z,{...cfg,base:0,metodo:m}).pedidos.map(o=>o.p.id+':'+o.lib).join(' ');
   T('Sem nada pronto, os dois cálculos empatam','Base atual com subconjuntos zerados e só estoque. Os resultados são iguais?','sim',s('nivel')===s('achatada')?'sim':'não');
-  const ini=lotes(atual,cfg.base),f=nv(atual,{...cfg}),uso={};const soma=n=>{uso[n.item]=(uso[n.item]||0)+n.est+n.oc;n.filhos.forEach(soma)};f.pedidos.forEach(o=>{if(o.livre||cfg.segura)soma(o.no)});
+  const ini=lotes(atual,cfg.base),f=nv(atual,{...cfg}),uso={};const soma=n=>{uso[n.item]=(uso[n.item]||0)+n.est+n.oc;n.filhos.forEach(soma)};f.pedidos.forEach(o=>{soma(o.no);if(cfg.segura)soma(o.noP)});
   const tot=l=>l.reduce((t,i)=>t+i.q,0);T('Nenhuma peça é usada duas vezes','Base atual: usado + sobra é igual ao disponível em todos os itens?','sim',Object.keys(ini).every(i=>Math.abs(tot(ini[i])-tot(f.L[i])-(uso[i]||0))<1e-4)?'sim':'não');
   return R}
 /*END*/
@@ -127,7 +140,7 @@ function testes(atual,cfg){const mini=(est,carteira,ocs=[])=>{const d=copia(ORIG
 let db=copia(ORIG),cfg={base:0,tie:'entrada',segura:true},sel='1005';
 const nome=i=>db.itens[i][0],un=i=>db.itens[i][2],dataOk=d=>/^\d{4}-\d\d-\d\d$/.test(d),num=v=>{const n=parseFloat(v);return n>0&&n<1e7?n:0};
 function aplicar(s){if(!s)return;try{for(const i in db.estoque)if(s.e&&i in s.e)db.estoque[i]=num(s.e[i]);
-  (s.c||[]).forEach(([id,q,d])=>{const p=db.carteira.find(x=>x.id===id);if(p){p.qtd=num(q);if(dataOk(d))p.prazo=d}});
+  (s.c||[]).forEach(([id,q,d])=>{const p=db.carteira.find(x=>x.id===id);if(p){p.qtd=Math.floor(num(q));if(dataOk(d))p.prazo=d}});
   (s.o||[]).forEach(([id,q,d])=>{const p=db.ocs.find(x=>x.id===id);if(p){p.qtd=num(q);if(dataOk(d))p.chega=d}});
   if(s.g){cfg={base:[0,1,2].includes(s.g.base)?s.g.base:0,tie:s.g.tie==='valor'?'valor':'entrada',segura:s.g.segura!==false}}
   if(db.carteira.some(p=>p.id===s.s))sel=s.s}catch{}}
@@ -140,11 +153,12 @@ function campos(){$('base').value=cfg.base;$('tie').value=cfg.tie;$('hold').chec
 const galho=n=>{const p=[];if(n.est>EPS)p.push(`<span class="u">${nf(n.est)} do estoque</span>`);if(n.oc>EPS)p.push(`<span class="u">${nf(n.oc)} de compra</span>`);if(n.falta)p.push(n.fim?`<span class="f">faltam ${nf(n.falta)}</span>`:`${nf(n.falta)} a produzir`);
   return `<li><div>${nome(n.item)}: ${nf(n.q)} ${un(n.item)}<small>${p.join(', ')||'nada a usar'}</small></div>${n.filhos.length?`<ul>${n.filhos.map(galho).join('')}</ul>`:''}</li>`};
 function calc(){const A=rodar(db,{...cfg,metodo:'achatada'}).pedidos,N=rodar(db,{...cfg,metodo:'nivel'}).pedidos,tot=db.carteira.reduce((t,p)=>t+p.qtd*p.preco,0);
-  [A,N].forEach((R,k)=>{const ok=R.filter(o=>o.livre),v=ok.reduce((t,o)=>t+o.p.qtd*o.p.preco,0);$('v'+k).textContent=rs(v);$('b'+k).style.width=(tot?v/tot*100:0)+'%';$('n'+k).textContent=`${ok.length} de ${R.length} pedidos liberados, de ${rs(tot)}`});
-  $('list').innerHTML=N.map((o,i)=>{const a=A[i],d=o.livre!==a.livre;return `<button class="ped" data-p="${o.p.id}" aria-pressed="${o.p.id===sel}"><span>${o.p.id} ${o.p.cli}<small>${nf(o.p.qtd)} × ${nome(o.p.item)}, ${dt(o.p.prazo)}, ${rs(o.p.qtd*o.p.preco)}</small></span><span class="s ${a.livre?'ok':''} ${d?'dif':''}">${a.livre?'Libera':'Trava'}</span><span class="s ${o.livre?'ok':''}">${o.livre?'Libera':'Trava'}</span></button>`}).join('');
+  [A,N].forEach((R,k)=>{const c=R.filter(o=>o.livre).length,q=R.filter(o=>!o.livre&&o.lib).length,v=R.reduce((t,o)=>t+o.lib*o.p.preco,0);$('v'+k).textContent=rs(v);$('b'+k).style.width=(tot?v/tot*100:0)+'%';$('n'+k).textContent=`de ${rs(tot)} em carteira. ${c} ${c===1?'pedido completo':'pedidos completos'}, ${q} ${q===1?'parcial':'parciais'}, ${R.length-c-q} sem nada`});
+  $('list').innerHTML=N.map((o,i)=>{const a=A[i],d=o.lib!==a.lib,cl=x=>x.livre?'ok':x.lib?'par':'',tx=x=>x.livre?'Completo':nf(x.lib)+' de '+nf(x.p.qtd);return `<button class="ped" data-p="${o.p.id}" aria-pressed="${o.p.id===sel}"><span>${o.p.id} ${o.p.cli}<small>${nf(o.p.qtd)} × ${nome(o.p.item)}, ${dt(o.p.prazo)}, ${rs(o.p.qtd*o.p.preco)}</small></span><span class="s ${cl(a)} ${d?'dif':''}">${tx(a)}</span><span class="s ${cl(o)}">${tx(o)}</span></button>`}).join('');
   const i=N.findIndex(o=>o.p.id===sel),o=N[i],lst=f=>Object.keys(f).map(k=>`${nf(f[k])} ${un(k)} de ${nome(k)}`).join(' e ');
-  $('th').textContent=`Pedido ${o.p.id}, nível por nível`;$('tp').textContent=(o.livre?'Libera.':'Trava por falta de '+lst(o.faltas)+'.')+(A[i].livre?' Na achatada, libera.':' Na achatada, faltariam '+lst(A[i].faltas)+'.');
-  $('tree').innerHTML='<ul>'+galho(o.no)+'</ul>';
+  $('th').textContent=`Pedido ${o.p.id}, nível por nível`;const diz=x=>x.livre?`monta as ${nf(x.p.qtd)} unidades`:`monta ${nf(x.lib)} de ${nf(x.p.qtd)}; para as outras ${nf(x.pend)} faltam ${lst(x.faltas)}`;
+  $('tp').textContent=`Nível por nível: ${diz(o)}. Achatada: ${diz(A[i])}.`;
+  $('tree').innerHTML=(o.lib?`<h3>Unidades liberadas: ${nf(o.lib)}</h3><ul>${galho(o.no)}</ul>`:'')+(o.livre?'':`<h3 style="margin-top:16px">Saldo pendente: ${nf(o.pend)}</h3><ul>${galho(o.noP)}</ul>`);
   const so=R=>{const t={};R.forEach(o=>{for(const k in o.faltas)t[k]=(t[k]||0)+o.faltas[k]});return t},seg=m=>so(rodar(db,{...cfg,segura:true,metodo:m}).pedidos),fa=seg('achatada'),fn=seg('nivel');
   $('falta').innerHTML=Object.keys(db.itens).filter(k=>db.itens[k][1]==='C').map(k=>`<tr><td>${nome(k)}</td><td class="n">${nf(fa[k]||0)} ${un(k)}</td><td class="n">${nf(fn[k]||0)} ${un(k)}</td></tr>`).join('');
   const R=testes(db,cfg),ok=R.filter(t=>t.ok).length;$('sum').textContent=`${ok} de ${R.length} passaram. Os dois últimos usam a base que está na tela.`;
@@ -152,7 +166,7 @@ function calc(){const A=rodar(db,{...cfg,metodo:'achatada'}).pedidos,N=rodar(db,
   try{localStorage.setItem(KEY,JSON.stringify(estado()))}catch{}}
 addEventListener('input',e=>{const t=e.target,k=t.dataset?.k,i=t.dataset?.i;
   if(t.id==='base')cfg.base=+t.value;else if(t.id==='tie')cfg.tie=t.value;else if(t.id==='hold')cfg.segura=t.checked;
-  else if(k==='e')db.estoque[i]=num(t.value);else if(k==='cq')db.carteira[i].qtd=num(t.value);else if(k==='oq')db.ocs[i].qtd=num(t.value);
+  else if(k==='e')db.estoque[i]=num(t.value);else if(k==='cq')db.carteira[i].qtd=Math.floor(num(t.value));else if(k==='oq')db.ocs[i].qtd=num(t.value);
   else if(k==='cd'&&dataOk(t.value))db.carteira[i].prazo=t.value;else if(k==='od'&&dataOk(t.value))db.ocs[i].chega=t.value;else return;calc()});
 $('list').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;sel=b.dataset.p;calc();document.querySelector(`[data-p="${sel}"]`).focus({preventScroll:true});if(innerWidth<960)$('th').scrollIntoView({block:'start'})});
 $('zero').onclick=()=>{for(const i in db.itens)if(filhos(db,i).length)db.estoque[i]=0;campos();calc()};
